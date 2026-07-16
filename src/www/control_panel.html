@@ -80,10 +80,21 @@
   </div>
 
   <div class="card">
-    <h2>Realtime Trains API token</h2>
-    <label for="api-token">Refresh token</label>
-    <input type="password" id="api-token" placeholder="Leave blank to keep the current token" autocomplete="off">
-    <div class="hint">Free for personal, non-commercial use. Sign in at <a href="https://api-portal.rtt.io" target="_blank" rel="noopener">api-portal.rtt.io</a> with an RTT account and request a token &mdash; see the <a href="https://www.realtimetrains.co.uk/about/developer/" target="_blank" rel="noopener">developer page</a> for details.</div>
+    <h2>Data source</h2>
+    <label for="api-provider">Active provider</label>
+    <select id="api-provider">
+      <option value="rtt">Realtime Trains (RTT.io)</option>
+      <option value="darwin">Darwin (Rail Data Marketplace)</option>
+    </select>
+    <div class="hint">Both sets of credentials below are saved independently, so you can switch back and forth without re-entering anything.</div>
+
+    <label for="rtt-token" style="margin-top:18px;">Realtime Trains refresh token</label>
+    <input type="password" id="rtt-token" placeholder="Leave blank to keep the current token" autocomplete="off">
+    <div class="hint">Sign in at <a href="https://api-portal.rtt.io" target="_blank" rel="noopener">api-portal.rtt.io</a> with an RTT account and request a token &mdash; see the <a href="https://www.realtimetrains.co.uk/about/developer/" target="_blank" rel="noopener">developer page</a> for details.</div>
+
+    <label for="darwin-credentials">Darwin username:password</label>
+    <input type="password" id="darwin-credentials" placeholder="Leave blank to keep the current credentials" autocomplete="off">
+    <div class="hint">Paste exactly as shown on your subscription, e.g. <code>myusername:myPassword123</code>. From the <a href="https://raildata.org.uk" target="_blank" rel="noopener">Rail Data Marketplace</a> &mdash; subscribe to the "Live Departure Board" product (by Rail Delivery Group) in the catalogue.</div>
   </div>
 
   <div class="card">
@@ -130,9 +141,12 @@ function toast(msg) {
 function renderStatus(s) {
   var el = document.getElementById('status');
   el.innerHTML = '';
+  var providerLabel = s.api_provider === 'darwin' ? 'Darwin' : 'RTT.io';
   var lines = [
     'Board reachable at <code>http://' + s.hostname + '.local</code> or <code>' + s.ip + '</code>',
-    'RTT API token: ' + (s.api_token_set ? 'configured' : 'not set yet'),
+    'Active source: ' + providerLabel,
+    'RTT token: ' + (s.rtt_token_set ? 'configured' : 'not set yet'),
+    'Darwin credentials: ' + (s.darwin_credentials_set ? 'configured' : 'not set yet'),
   ];
   lines.forEach(function (line) {
     var p = document.createElement('div');
@@ -142,6 +156,7 @@ function renderStatus(s) {
 }
 
 function applyStatusToForm(s) {
+  document.getElementById('api-provider').value = s.api_provider || 'rtt';
   document.getElementById('platforms').value = s.platforms || '';
   document.getElementById('num-services').value = s.num_services;
   document.getElementById('refresh-seconds').value = s.refresh_seconds;
@@ -215,6 +230,7 @@ document.getElementById('scroll-speed').addEventListener('input', function (e) {
 
 document.getElementById('save-btn').addEventListener('click', function () {
   var payload = {
+    api_provider: document.getElementById('api-provider').value,
     platforms: document.getElementById('platforms').value,
     num_services: parseInt(document.getElementById('num-services').value, 10),
     refresh_seconds: parseInt(document.getElementById('refresh-seconds').value, 10),
@@ -225,8 +241,10 @@ document.getElementById('save-btn').addEventListener('click', function () {
     payload.station_crs = selectedStation.crs;
     payload.station_name = selectedStation.name;
   }
-  var apiToken = document.getElementById('api-token').value.trim();
-  if (apiToken) { payload.api_token = apiToken; }
+  var rttToken = document.getElementById('rtt-token').value.trim();
+  if (rttToken) { payload.rtt_token = rttToken; }
+  var darwinCredentials = document.getElementById('darwin-credentials').value.trim();
+  if (darwinCredentials) { payload.darwin_credentials = darwinCredentials; }
 
   fetch('/api/config', {
     method: 'POST',
@@ -237,7 +255,8 @@ document.getElementById('save-btn').addEventListener('click', function () {
     .then(function (s) {
       renderStatus(s);
       applyStatusToForm(s);
-      document.getElementById('api-token').value = '';
+      document.getElementById('rtt-token').value = '';
+      document.getElementById('darwin-credentials').value = '';
       toast('Saved');
     })
     .catch(function () { toast('Save failed'); });

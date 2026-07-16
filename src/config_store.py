@@ -13,7 +13,9 @@ WIFI_FILE = "wifi.json"
 BOARD_FILE = "board.json"
 
 BOARD_DEFAULTS = {
-    "api_token": "",  # RTT.io refresh token, from api-portal.rtt.io
+    "api_provider": "rtt",  # "rtt" or "darwin" -- which one actually fetches departures
+    "rtt_token": "",  # RTT.io refresh token, from api-portal.rtt.io
+    "darwin_credentials": "",  # "username:password" from a raildata.org.uk subscription
     "station_crs": "",
     "station_name": "",
     "platforms": "",       # comma separated, e.g. "1,2" -- empty means show all
@@ -68,6 +70,11 @@ def load_board():
     data = _read_json(BOARD_FILE) or {}
     merged = dict(BOARD_DEFAULTS)
     merged.update(data)
+    # Field was renamed from api_token -> rtt_token when the Darwin/RDM
+    # option was added back in; carry forward anything already saved
+    # under the old name so an existing RTT token isn't dropped.
+    if "rtt_token" not in data and data.get("api_token"):
+        merged["rtt_token"] = data["api_token"]
     return merged
 
 

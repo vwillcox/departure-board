@@ -13,7 +13,13 @@ from cosmic import CosmicUnicorn
 from picographics import PicoGraphics, DISPLAY_COSMIC_UNICORN
 
 import config_store
+import darwin_client
 import rtt_client
+
+PROVIDERS = {
+    "rtt": ("rtt_token", rtt_client),
+    "darwin": ("darwin_credentials", darwin_client),
+}
 
 WIDTH = CosmicUnicorn.WIDTH
 HEIGHT = CosmicUnicorn.HEIGHT
@@ -138,13 +144,15 @@ class DepartureBoard:
             _apply_brightness(board["brightness"])
             retry_seconds = board["refresh_seconds"]
             try:
-                if not board["api_token"] or not board["station_crs"]:
+                credential_field, client = PROVIDERS.get(board["api_provider"], PROVIDERS["rtt"])
+                credentials = board[credential_field]
+                if not credentials or not board["station_crs"]:
                     self.services = []
                     self.placeholder = "OPEN THE CONTROL PANEL TO SET UP YOUR STATION"
                     self.error = None
                 else:
-                    data = rtt_client.get_departures(
-                        board["api_token"], board["station_crs"], board["num_services"]
+                    data = client.get_departures(
+                        credentials, board["station_crs"], board["num_services"]
                     )
                     self.services = _filter_by_platform(data["services"], board["platforms"])
                     self.placeholder = None if self.services else "NO DEPARTURES FOUND"

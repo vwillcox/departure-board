@@ -7,10 +7,15 @@ web-based control panel — no phone app, no cloud service, no account.
 - **First boot:** the board broadcasts its own wifi network and serves a
   setup page so you can join it to your home wifi.
 - **After that:** it serves a control panel on your network where you pick
-  a station, filter by platform, and enter a free Realtime Trains API
-  token.
-- Live departures come from [Realtime Trains (RTT.io)](https://api-portal.rtt.io)'s
-  Next Generation API and scroll across the LED matrix.
+  a station, filter by platform, and enter credentials for a live
+  departures source.
+- Two data sources are supported, switchable anytime from the control
+  panel without losing either set of credentials:
+  - [Realtime Trains (RTT.io)](https://api-portal.rtt.io) — free for
+    personal non-commercial use, self-service signup.
+  - [Darwin](https://raildata.org.uk) via the Rail Data Marketplace —
+    the official National Rail feed, free but subject to a business
+    account approval step that can take a few days.
 
 See [docs/SETUP.md](docs/SETUP.md) for the full step-by-step guide. This
 file covers the project layout and a quick-start summary.
@@ -23,8 +28,8 @@ file covers the project layout and a quick-start summary.
 
 ## Quick start
 
-1. Register for a free RTT.io API token — see [docs/SETUP.md](docs/SETUP.md#1-get-an-rttio-api-token)
-   for the exact steps (personal, non-commercial use only).
+1. Register for a free API token with RTT.io and/or Darwin/RDM — see
+   [docs/SETUP.md](docs/SETUP.md#1-get-an-api-token) for the exact steps.
 2. Flash Pimoroni's MicroPython firmware for Cosmic Unicorn onto the board.
 3. Copy everything in [`src/`](src) onto the board's flash filesystem.
 4. Power it on. On first boot it has no wifi credentials, so it starts an
@@ -33,7 +38,8 @@ file covers the project layout and a quick-start summary.
    wifi.
 5. Once connected, the LED matrix scrolls its address
    (`http://departure-board.local` or an IP address). Open that in a
-   browser, paste in your RTT.io token, search for your station, and save.
+   browser, pick a data source and paste in its token/credentials, search
+   for your station, and save.
 
 Full details, including firmware links and troubleshooting, are in
 [docs/SETUP.md](docs/SETUP.md).
@@ -47,7 +53,8 @@ src/                     -- everything that gets copied onto the device
   captive_portal.py       -- AP-mode setup portal (wifi onboarding)
   control_panel.py        -- STA-mode web app (station/platform/display config)
   rtt_client.py            -- Realtime Trains (RTT.io) API client + JSON parsing
-  display_app.py          -- Cosmic Unicorn rendering loop
+  darwin_client.py         -- Darwin/RDM API client + JSON parsing
+  display_app.py          -- Cosmic Unicorn rendering loop (picks whichever client is active)
   config_store.py         -- JSON config persistence (wifi.json, board.json)
   stations.txt              -- generated UK station name/CRS code list (streamed, not loaded whole)
   phew/                   -- vendored Pimoroni "phew" web server library (MIT)
@@ -55,6 +62,7 @@ src/                     -- everything that gets copied onto the device
 tools/
   generate_stations.py    -- regenerates src/stations.txt from open station data
   test_rtt_parse.py       -- desktop test for the RTT.io JSON parsing logic
+  test_darwin_parse.py    -- desktop test for the Darwin/RDM JSON parsing logic
 docs/
   SETUP.md                -- full setup and troubleshooting guide
 ```
@@ -67,5 +75,6 @@ docs/
   [davwheat/uk-railway-stations](https://github.com/davwheat/uk-railway-stations),
   licensed under the [Open Data Commons Open Database License (ODbL) v1.0](https://opendatacommons.org/licenses/odbl/1.0/).
 - Live departure data from [Realtime Trains](https://www.realtimetrains.co.uk/about/developer/)'s
-  API, free for personal non-commercial use via a token you register for
-  yourself.
+  API and/or National Rail's Darwin feed via the
+  [Rail Data Marketplace](https://raildata.org.uk), each free via a
+  token/credentials you register for yourself.

@@ -15,6 +15,7 @@ import wifi_manager
 
 MAX_SEARCH_RESULTS = 20
 STATIONS_FILE = "stations.txt"
+VALID_PROVIDERS = ("rtt", "darwin")
 
 
 def _search_stations(query):
@@ -86,7 +87,9 @@ def _status_payload():
         "refresh_seconds": board["refresh_seconds"],
         "brightness": board["brightness"],
         "scroll_speed": board["scroll_speed"],
-        "api_token_set": bool(board["api_token"]),
+        "api_provider": board["api_provider"],
+        "rtt_token_set": bool(board["rtt_token"]),
+        "darwin_credentials_set": bool(board["darwin_credentials"]),
     }
 
 
@@ -115,8 +118,12 @@ def register_routes():
             updates["station_name"] = form["station_name"].strip()
         if "platforms" in form:
             updates["platforms"] = form["platforms"].strip()
-        if "api_token" in form and form["api_token"].strip():
-            updates["api_token"] = form["api_token"].strip()
+        if "api_provider" in form and form["api_provider"] in VALID_PROVIDERS:
+            updates["api_provider"] = form["api_provider"]
+        if "rtt_token" in form and form["rtt_token"].strip():
+            updates["rtt_token"] = form["rtt_token"].strip()
+        if "darwin_credentials" in form and form["darwin_credentials"].strip():
+            updates["darwin_credentials"] = form["darwin_credentials"].strip()
 
         if "num_services" in form:
             try:

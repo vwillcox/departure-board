@@ -1,23 +1,41 @@
 # Setup guide
 
-## 1. Get an RTT.io API token
+## 1. Get an API token
 
-Live departures come from [Realtime Trains](https://www.realtimetrains.co.uk/about/developer/)'s
-API. It's free for personal, non-commercial use, but you need your own
-token:
+The board can pull live departures from either of two sources, switchable
+anytime from the control panel — set up one or both.
+
+### Option A: Realtime Trains (RTT.io)
+
+Self-service, usually approved instantly, but requires a paid plan for
+actual API access (the free tier's signup may not get you a working
+token — confirm current pricing on their site before relying on it).
 
 1. Go to <https://api-portal.rtt.io> and sign in (you'll need a free RTT
    account — create one at realtimetrains.co.uk if you don't have one).
-2. Request an API token from the portal. This should be self-service —
-   no business/organisation approval queue, unlike some other UK rail
-   data platforms.
+2. Request an API token from the portal.
 3. You'll get a **refresh token**. Keep it handy — you'll paste it into
    the control panel later, not into any file in this repo. The board
    exchanges it for short-life access tokens itself on every fetch, so
    you only ever need to paste in the refresh token once.
 
-Commercial use, or heavier usage than the default rate limits allow,
-requires contacting RTT directly (see their developer page above).
+### Option B: Darwin, via the Rail Data Marketplace
+
+The official National Rail feed. Free, but subscriptions go through a
+business-account approval step that can take a few days.
+
+1. Go to <https://raildata.org.uk>, register for a free account, and wait
+   for it to be approved.
+2. In the data product catalogue, search for **"Live Departure Board"**
+   (published by Rail Delivery Group) and subscribe.
+3. Once approved, your subscription's **Specification** tab shows a
+   username and password. Keep them handy — you'll paste them into the
+   control panel later as `username:password`, not into any file in this
+   repo.
+
+Both sets of credentials, once saved, stay stored on the device
+independently — switching the active provider in the control panel
+doesn't require re-entering either one.
 
 ## 2. Flash MicroPython onto the Cosmic Unicorn
 
@@ -94,7 +112,8 @@ browser on the same network.
 
 In the control panel:
 
-1. Paste in your RTT.io refresh token.
+1. Under "Data source", pick the active provider and paste in its
+   token/credentials (RTT.io refresh token, or Darwin `username:password`).
 2. Search for your station by name or 3-letter CRS code and select it.
 3. Optionally restrict to specific platforms (comma-separated, e.g. `1,2`)
    — services with no platform allocated yet are always shown regardless.
@@ -123,20 +142,21 @@ curl -o tools/data/uk-railway-stations.csv \
 python3 tools/generate_stations.py
 ```
 
-## Testing the RTT.io JSON parsing without hardware
+## Testing the JSON parsing without hardware
 
-`rtt_client.py`'s response parsing is pure JSON/dict logic with no
-MicroPython-only dependencies (the `urequests` import is deferred until
-the actual network calls), so you can sanity check it on a desktop
-machine:
+Both `rtt_client.py` and `darwin_client.py`'s response parsing is pure
+JSON/dict logic with no MicroPython-only dependencies (the `urequests`
+import is deferred until the actual network calls), so you can sanity
+check either on a desktop machine:
 
 ```sh
 python3 tools/test_rtt_parse.py
+python3 tools/test_darwin_parse.py
 ```
 
-This runs the parser against a schema-accurate sample response and checks
+These run each parser against a schema-accurate sample response and check
 field extraction, origin/destination disambiguation, cancelled services,
-and missing-platform handling — useful after editing `rtt_client.py`,
+and missing-platform handling — useful after editing either client,
 before flashing to real hardware.
 
 ## Troubleshooting
@@ -144,11 +164,12 @@ before flashing to real hardware.
 - **Board stuck in setup mode after entering correct wifi details** — the
   RP2040's wireless chip is 2.4GHz-only; make sure you're not only
   broadcasting a 5GHz network.
-- **"ERROR FETCHING DEPARTURES" on the display** — usually an invalid or
-  revoked RTT.io refresh token, or an invalid station CRS code. Check the
-  control panel's status line for whether a token is set. The error text
-  distinguishes a rejected refresh token (401 on the token exchange step)
-  from a rejected access token or other HTTP error.
+- **"ERROR FETCHING DEPARTURES" on the display** — usually invalid/revoked
+  credentials for whichever provider is active, or an invalid station CRS
+  code. Check the control panel's status line for which provider is
+  active and whether its credentials are set. Both clients distinguish a
+  rejected-credentials error (401) from other HTTP errors in the message
+  shown.
 - **Want to reconfigure wifi from scratch** — use the "Forget wifi &
   restart" button in the control panel, or delete `wifi.json` from the
   device's filesystem and reboot.
