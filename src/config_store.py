@@ -15,7 +15,7 @@ BOARD_FILE = "board.json"
 BOARD_DEFAULTS = {
     "api_provider": "rtt",  # "rtt" or "darwin" -- which one actually fetches departures
     "rtt_token": "",  # RTT.io refresh token, from api-portal.rtt.io
-    "darwin_credentials": "",  # "username:password" from a raildata.org.uk subscription
+    "darwin_api_key": "",  # Consumer Key from a raildata.org.uk subscription
     "station_crs": "",
     "station_name": "",
     "platforms": "",       # comma separated, e.g. "1,2" -- empty means show all

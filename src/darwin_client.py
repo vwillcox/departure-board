@@ -1,28 +1,27 @@
-"""Client for National Rail's Live Departure Board web service (LDBWS).
+"""Client for the Darwin Live Departure Board, via the Rail Data
+Marketplace (https://raildata.org.uk -- search the catalogue for "Live
+Departure Board", published by Rail Delivery Group, and subscribe).
 
-As of 2026 this is a plain JSON REST API (formerly a SOAP/XML service),
-reached via a subscription on the Rail Data Marketplace
-(https://raildata.org.uk -- search the catalogue for "Live Departure
-Board", published by Rail Delivery Group). Verified directly against
-the live OpenAPI spec at
-https://realtime.nationalrail.co.uk/LDBWS/static/ldbws.json and the
-endpoint itself (a GET with no/invalid credentials correctly returns
-401, confirming the URL and auth scheme below).
+An earlier version of this module talked directly to
+lite.realtime.nationalrail.co.uk using HTTP Basic Auth, based on the
+publicly-documented LDBWS API. That's wrong for RDM-issued
+subscriptions: RDM proxies this product through its own API gateway at
+a per-product URL, and authenticates with a static `x-apikey` header
+(the subscription's Consumer Key) instead. Verified directly from the
+product's own "Specification" tab (visible once subscribed) on
+raildata.org.uk, which shows the exact gateway URL and a
+`curl -H 'x-apikey:<apikey>' ...` example.
 
-Authentication is plain HTTP Basic Auth: an `Authorization: Basic
-<base64(username:password)>` header. The exact username/password your
-marketplace subscription issues aren't documented publicly -- they show
-up on your own subscription's "Specification" tab once approved -- so
-this module just takes a single `credentials` string in "user:pass"
-form (whatever raildata.org.uk gives you, pasted as-is) and encodes it.
+`api_key` here is that Consumer Key -- a single string, not a
+username:password pair.
 
-urequests and binascii are imported lazily inside get_departures()
-rather than at module level, so parse_station_board() can be unit
-tested with a desktop CPython interpreter (see
-tools/test_darwin_parse.py) without those MicroPython-only imports.
+urequests is imported lazily inside get_departures() rather than at
+module level, so parse_station_board() can be unit tested with a
+desktop CPython interpreter (see tools/test_darwin_parse.py) without
+that MicroPython-only import.
 """
 
-API_BASE = "https://lite.realtime.nationalrail.co.uk/LDBWS/api/20220120"
+API_BASE = "https://api1.raildata.org.uk/1010-live-departure-board-dep1_2/LDBWS/api/20220120"
 
 
 class DarwinError(Exception):
@@ -53,23 +52,21 @@ def parse_station_board(data):
     return {"location_name": data.get("locationName") or "", "services": services}
 
 
-def get_departures(credentials, crs, num_rows=8):
-    if not credentials:
-        raise DarwinError("No API credentials configured")
+def get_departures(api_key, crs, num_rows=8):
+    if not api_key:
+        raise DarwinError("No API key configured")
     if not crs:
         raise DarwinError("No station selected")
 
-    import binascii
     import urequests
 
     url = "{}/GetDepartureBoard/{}?numRows={}".format(API_BASE, crs, num_rows)
-    auth = binascii.b2a_base64(credentials.encode("utf-8")).decode("utf-8").strip()
-    headers = {"Authorization": "Basic " + auth}
+    headers = {"x-apikey": api_key}
 
     response = urequests.get(url, headers=headers)
     try:
-        if response.status_code == 401:
-            raise DarwinError("Rejected (401) -- check the API credentials in the control panel")
+        if response.status_code in (401, 403):
+            raise DarwinError("Rejected (%d) -- check the API key in the control panel" % response.status_code)
         if response.status_code != 200:
             raise DarwinError("HTTP %d from Darwin" % response.status_code)
         data = response.json()

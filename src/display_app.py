@@ -18,7 +18,7 @@ import rtt_client
 
 PROVIDERS = {
     "rtt": ("rtt_token", rtt_client),
-    "darwin": ("darwin_credentials", darwin_client),
+    "darwin": ("darwin_api_key", darwin_client),
 }
 
 WIDTH = CosmicUnicorn.WIDTH

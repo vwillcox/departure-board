@@ -89,7 +89,7 @@ def _status_payload():
         "scroll_speed": board["scroll_speed"],
         "api_provider": board["api_provider"],
         "rtt_token_set": bool(board["rtt_token"]),
-        "darwin_credentials_set": bool(board["darwin_credentials"]),
+        "darwin_api_key_set": bool(board["darwin_api_key"]),
     }
 
 
@@ -122,8 +122,8 @@ def register_routes():
             updates["api_provider"] = form["api_provider"]
         if "rtt_token" in form and form["rtt_token"].strip():
             updates["rtt_token"] = form["rtt_token"].strip()
-        if "darwin_credentials" in form and form["darwin_credentials"].strip():
-            updates["darwin_credentials"] = form["darwin_credentials"].strip()
+        if "darwin_api_key" in form and form["darwin_api_key"].strip():
+            updates["darwin_api_key"] = form["darwin_api_key"].strip()
 
         if "num_services" in form:
             try:

@@ -92,9 +92,9 @@
     <input type="password" id="rtt-token" placeholder="Leave blank to keep the current token" autocomplete="off">
     <div class="hint">Sign in at <a href="https://api-portal.rtt.io" target="_blank" rel="noopener">api-portal.rtt.io</a> with an RTT account and request a token &mdash; see the <a href="https://www.realtimetrains.co.uk/about/developer/" target="_blank" rel="noopener">developer page</a> for details.</div>
 
-    <label for="darwin-credentials">Darwin username:password</label>
-    <input type="password" id="darwin-credentials" placeholder="Leave blank to keep the current credentials" autocomplete="off">
-    <div class="hint">Paste exactly as shown on your subscription, e.g. <code>myusername:myPassword123</code>. From the <a href="https://raildata.org.uk" target="_blank" rel="noopener">Rail Data Marketplace</a> &mdash; subscribe to the "Live Departure Board" product (by Rail Delivery Group) in the catalogue.</div>
+    <label for="darwin-api-key">Darwin API key (Consumer Key)</label>
+    <input type="password" id="darwin-api-key" placeholder="Leave blank to keep the current key" autocomplete="off">
+    <div class="hint">From the <a href="https://raildata.org.uk" target="_blank" rel="noopener">Rail Data Marketplace</a> &mdash; subscribe to the "Live Departure Board" product (by Rail Delivery Group, not "Live Arrival Board") in the catalogue, then copy the Consumer Key from its Specification tab.</div>
   </div>
 
   <div class="card">
@@ -146,7 +146,7 @@ function renderStatus(s) {
     'Board reachable at <code>http://' + s.hostname + '.local</code> or <code>' + s.ip + '</code>',
     'Active source: ' + providerLabel,
     'RTT token: ' + (s.rtt_token_set ? 'configured' : 'not set yet'),
-    'Darwin credentials: ' + (s.darwin_credentials_set ? 'configured' : 'not set yet'),
+    'Darwin API key: ' + (s.darwin_api_key_set ? 'configured' : 'not set yet'),
   ];
   lines.forEach(function (line) {
     var p = document.createElement('div');
@@ -243,8 +243,8 @@ document.getElementById('save-btn').addEventListener('click', function () {
   }
   var rttToken = document.getElementById('rtt-token').value.trim();
   if (rttToken) { payload.rtt_token = rttToken; }
-  var darwinCredentials = document.getElementById('darwin-credentials').value.trim();
-  if (darwinCredentials) { payload.darwin_credentials = darwinCredentials; }
+  var darwinApiKey = document.getElementById('darwin-api-key').value.trim();
+  if (darwinApiKey) { payload.darwin_api_key = darwinApiKey; }
 
   fetch('/api/config', {
     method: 'POST',
@@ -256,7 +256,7 @@ document.getElementById('save-btn').addEventListener('click', function () {
       renderStatus(s);
       applyStatusToForm(s);
       document.getElementById('rtt-token').value = '';
-      document.getElementById('darwin-credentials').value = '';
+      document.getElementById('darwin-api-key').value = '';
       toast('Saved');
     })
     .catch(function () { toast('Save failed'); });
