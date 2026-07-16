@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Departure Board</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #0d1117; color: #e6edf3;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: 24px 16px 60px;
+  }
+  .wrap { max-width: 480px; margin: 0 auto; }
+  h1 { font-size: 1.4em; margin: 0 0 4px; }
+  .status { color: #8b949e; font-size: 0.85em; margin-bottom: 24px; line-height: 1.6; }
+  .status code, .hint code { background: #21262d; padding: 1px 6px; border-radius: 4px; }
+  .card {
+    background: #161b22; border: 1px solid #30363d; border-radius: 12px;
+    padding: 18px 20px; margin-bottom: 16px;
+  }
+  .card h2 { font-size: 1em; margin: 0 0 14px; }
+  label { display: block; font-size: 0.85em; color: #8b949e; margin: 12px 0 4px; }
+  label:first-child { margin-top: 0; }
+  input, select {
+    width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #30363d;
+    background: #0d1117; color: #e6edf3; font-size: 1em;
+  }
+  input:focus { outline: none; border-color: #58a6ff; }
+  input[type="range"] { padding: 0; }
+  .range-row { display: flex; align-items: center; gap: 10px; }
+  .range-row span { min-width: 3em; text-align: right; font-size: 0.85em; color: #8b949e; }
+  .hint { color: #8b949e; font-size: 0.78em; margin-top: 4px; }
+  .hint a { color: #58a6ff; }
+  #station-results {
+    display: flex; flex-direction: column; gap: 4px; margin-top: 6px; max-height: 200px; overflow-y: auto;
+  }
+  .station-result {
+    display: flex; justify-content: space-between; width: 100%; text-align: left;
+    background: #21262d; border: 1px solid #30363d; color: #e6edf3;
+    border-radius: 8px; padding: 8px 10px; font-size: 0.88em; cursor: pointer;
+  }
+  .station-result:hover { border-color: #58a6ff; }
+  .station-result .crs { color: #8b949e; }
+  .selected-station {
+    background: #0d1117; border: 1px solid #238636; border-radius: 8px; padding: 10px 12px;
+    font-size: 0.9em; margin-top: 8px; display: none;
+  }
+  button {
+    padding: 12px; border-radius: 8px; border: none; font-size: 1em; font-weight: 600; cursor: pointer;
+  }
+  .save-btn { width: 100%; background: #238636; color: white; margin-top: 18px; }
+  .save-btn:hover { background: #2ea043; }
+  .danger-btn { width: 100%; background: #21262d; color: #f85149; border: 1px solid #30363d; }
+  .danger-btn:hover { border-color: #f85149; }
+  #toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: #238636; color: white; padding: 10px 18px; border-radius: 8px;
+    font-size: 0.9em; opacity: 0; transition: opacity 0.2s; pointer-events: none;
+  }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Departure Board</h1>
+  <div class="status" id="status">Loading status&hellip;</div>
+
+  <div class="card">
+    <h2>Station</h2>
+    <label for="station-search">Search for a station</label>
+    <input type="text" id="station-search" placeholder="e.g. Leeds, or LDS">
+    <div id="station-results"></div>
+    <div class="selected-station" id="selected-station"></div>
+
+    <label for="platforms">Platforms to show</label>
+    <input type="text" id="platforms" placeholder="e.g. 1,2 — leave blank for all">
+    <div class="hint">Comma-separated platform numbers. Services with no platform allocated yet are always shown.</div>
+  </div>
+
+  <div class="card">
+    <h2>Realtime Trains API token</h2>
+    <label for="api-token">Refresh token</label>
+    <input type="password" id="api-token" placeholder="Leave blank to keep the current token" autocomplete="off">
+    <div class="hint">Free for personal, non-commercial use. Sign in at <a href="https://api-portal.rtt.io" target="_blank" rel="noopener">api-portal.rtt.io</a> with an RTT account and request a token &mdash; see the <a href="https://www.realtimetrains.co.uk/about/developer/" target="_blank" rel="noopener">developer page</a> for details.</div>
+  </div>
+
+  <div class="card">
+    <h2>Display</h2>
+    <label for="num-services">Number of services to fetch</label>
+    <input type="number" id="num-services" min="1" max="15">
+
+    <label for="refresh-seconds">Refresh interval (seconds)</label>
+    <input type="number" id="refresh-seconds" min="20" max="600">
+
+    <label for="brightness">Brightness</label>
+    <div class="range-row">
+      <input type="range" id="brightness" min="0.05" max="1" step="0.05">
+      <span id="brightness-val"></span>
+    </div>
+
+    <label for="scroll-speed">Page speed</label>
+    <div class="range-row">
+      <input type="range" id="scroll-speed" min="0.2" max="3" step="0.1">
+      <span id="scroll-speed-val"></span>
+    </div>
+  </div>
+
+  <button class="save-btn" id="save-btn">Save settings</button>
+
+  <div class="card" style="margin-top: 24px;">
+    <h2>Wifi</h2>
+    <div class="hint" style="margin-bottom: 10px;">Forgetting the network reboots the board into setup mode so you can join a different wifi network.</div>
+    <button class="danger-btn" id="forget-btn">Forget wifi &amp; restart</button>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+var selectedStation = null;
+
+function toast(msg) {
+  var el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(function () { el.classList.remove('show'); }, 2200);
+}
+
+function renderStatus(s) {
+  var el = document.getElementById('status');
+  el.innerHTML = '';
+  var lines = [
+    'Board reachable at <code>http://' + s.hostname + '.local</code> or <code>' + s.ip + '</code>',
+    'RTT API token: ' + (s.api_token_set ? 'configured' : 'not set yet'),
+  ];
+  lines.forEach(function (line) {
+    var p = document.createElement('div');
+    p.innerHTML = line; // fixed strings + values we control, not user input
+    el.appendChild(p);
+  });
+}
+
+function applyStatusToForm(s) {
+  document.getElementById('platforms').value = s.platforms || '';
+  document.getElementById('num-services').value = s.num_services;
+  document.getElementById('refresh-seconds').value = s.refresh_seconds;
+  document.getElementById('brightness').value = s.brightness;
+  document.getElementById('brightness-val').textContent = Math.round(s.brightness * 100) + '%';
+  document.getElementById('scroll-speed').value = s.scroll_speed;
+  document.getElementById('scroll-speed-val').textContent = s.scroll_speed + 'x';
+
+  if (s.station_crs) {
+    selectedStation = { crs: s.station_crs, name: s.station_name };
+    showSelectedStation();
+  }
+}
+
+function showSelectedStation() {
+  var el = document.getElementById('selected-station');
+  if (!selectedStation) { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  el.textContent = 'Selected: ' + selectedStation.name + ' (' + selectedStation.crs + ')';
+}
+
+function loadStatus() {
+  return fetch('/api/status').then(function (r) { return r.json(); }).then(function (s) {
+    renderStatus(s);
+    applyStatusToForm(s);
+  });
+}
+
+var searchTimer = null;
+document.getElementById('station-search').addEventListener('input', function (e) {
+  var q = e.target.value;
+  clearTimeout(searchTimer);
+  var resultsEl = document.getElementById('station-results');
+  if (q.trim().length < 2) { resultsEl.innerHTML = ''; return; }
+  searchTimer = setTimeout(function () {
+    fetch('/api/stations/search?q=' + encodeURIComponent(q))
+      .then(function (r) { return r.json(); })
+      .then(function (results) {
+        resultsEl.innerHTML = '';
+        results.forEach(function (st) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'station-result';
+
+          var nameSpan = document.createElement('span');
+          nameSpan.textContent = st.name;
+          var crsSpan = document.createElement('span');
+          crsSpan.className = 'crs';
+          crsSpan.textContent = st.crs;
+
+          btn.appendChild(nameSpan);
+          btn.appendChild(crsSpan);
+          btn.onclick = function () {
+            selectedStation = st;
+            showSelectedStation();
+            document.getElementById('station-search').value = '';
+            resultsEl.innerHTML = '';
+          };
+          resultsEl.appendChild(btn);
+        });
+      });
+  }, 250);
+});
+
+document.getElementById('brightness').addEventListener('input', function (e) {
+  document.getElementById('brightness-val').textContent = Math.round(e.target.value * 100) + '%';
+});
+document.getElementById('scroll-speed').addEventListener('input', function (e) {
+  document.getElementById('scroll-speed-val').textContent = e.target.value + 'x';
+});
+
+document.getElementById('save-btn').addEventListener('click', function () {
+  var payload = {
+    platforms: document.getElementById('platforms').value,
+    num_services: parseInt(document.getElementById('num-services').value, 10),
+    refresh_seconds: parseInt(document.getElementById('refresh-seconds').value, 10),
+    brightness: parseFloat(document.getElementById('brightness').value),
+    scroll_speed: parseFloat(document.getElementById('scroll-speed').value),
+  };
+  if (selectedStation) {
+    payload.station_crs = selectedStation.crs;
+    payload.station_name = selectedStation.name;
+  }
+  var apiToken = document.getElementById('api-token').value.trim();
+  if (apiToken) { payload.api_token = apiToken; }
+
+  fetch('/api/config', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+    .then(function (r) { return r.json(); })
+    .then(function (s) {
+      renderStatus(s);
+      applyStatusToForm(s);
+      document.getElementById('api-token').value = '';
+      toast('Saved');
+    })
+    .catch(function () { toast('Save failed'); });
+});
+
+document.getElementById('forget-btn').addEventListener('click', function () {
+  if (!confirm('Forget the saved wifi network and restart into setup mode?')) { return; }
+  fetch('/api/wifi/forget', { method: 'POST' }).then(function () {
+    toast('Restarting…');
+  });
+});
+
+loadStatus();
+</script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Departure Board Setup</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: #0d1117; color: #e6edf3;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: 24px;
+  }
+  .card {
+    width: 100%; max-width: 380px; background: #161b22; border: 1px solid #30363d;
+    border-radius: 12px; padding: 24px;
+  }
+  h1 { font-size: 1.3em; margin: 0 0 4px; }
+  .sub { color: #8b949e; margin: 0 0 20px; font-size: 0.9em; }
+  #networks { margin-bottom: 16px; display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
+  .network {
+    display: flex; justify-content: space-between; align-items: center; width: 100%;
+    background: #21262d; border: 1px solid #30363d; color: #e6edf3;
+    border-radius: 8px; padding: 10px 12px; font-size: 0.9em; cursor: pointer; text-align: left;
+  }
+  .network:hover { border-color: #58a6ff; }
+  .network .rssi { color: #8b949e; font-size: 0.8em; }
+  .placeholder { color: #8b949e; font-size: 0.9em; }
+  label { display: block; font-size: 0.85em; color: #8b949e; margin: 12px 0 4px; }
+  input {
+    width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #30363d;
+    background: #0d1117; color: #e6edf3; font-size: 1em;
+  }
+  input:focus { outline: none; border-color: #58a6ff; }
+  button[type="submit"] {
+    width: 100%; margin-top: 20px; padding: 12px; border-radius: 8px; border: none;
+    background: #238636; color: white; font-size: 1em; font-weight: 600; cursor: pointer;
+  }
+  button[type="submit"]:hover { background: #2ea043; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Departure Board Setup</h1>
+  <p class="sub">Pick your wifi network below, or enter it manually.</p>
+
+  <div id="networks"><p class="placeholder">Scanning for networks&hellip;</p></div>
+
+  <form method="POST" action="/configure">
+    <label for="ssid">Network name</label>
+    <input type="text" name="ssid" id="ssid" autocomplete="off" required>
+    <label for="password">Password</label>
+    <input type="password" name="password" id="password" autocomplete="off">
+    <button type="submit">Save &amp; Connect</button>
+  </form>
+</div>
+<script>
+function renderNetworks(list) {
+  var el = document.getElementById('networks');
+  el.innerHTML = '';
+  if (!list.length) {
+    var p = document.createElement('p');
+    p.className = 'placeholder';
+    p.textContent = 'No networks found nearby — enter details manually below.';
+    el.appendChild(p);
+    return;
+  }
+  list.forEach(function (n) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'network';
+
+    var nameSpan = document.createElement('span');
+    nameSpan.textContent = (n.open ? '' : '🔒 ') + n.ssid;
+
+    var rssiSpan = document.createElement('span');
+    rssiSpan.className = 'rssi';
+    rssiSpan.textContent = n.rssi + ' dBm';
+
+    btn.appendChild(nameSpan);
+    btn.appendChild(rssiSpan);
+    btn.onclick = function () {
+      document.getElementById('ssid').value = n.ssid;
+      document.getElementById('password').focus();
+    };
+    el.appendChild(btn);
+  });
+}
+
+fetch('/api/scan')
+  .then(function (r) { return r.json(); })
+  .then(renderNetworks)
+  .catch(function () {
+    var el = document.getElementById('networks');
+    el.innerHTML = '';
+    var p = document.createElement('p');
+    p.className = 'placeholder';
+    p.textContent = 'Scan failed — enter details manually below.';
+    el.appendChild(p);
+  });
+</script>
+</body>
+</html>
