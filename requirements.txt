@@ -1,0 +1,4 @@
+# Python packages for copying src/ to the board (see docs/SETUP.md).
+# The code on the board uses MicroPython's built-in modules plus the phew
+# library vendored in src/phew/.
+mpremote
